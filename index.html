@@ -150,8 +150,8 @@
 <div id="notePanel" role="dialog" aria-modal="true">
   <div class="np-card">
     <div id="npIdentity" class="np-view on">
-      <h3>挂一条留言</h3>
-      <p>游客可以写一条便签挂到树上；主人登录后既能写，也能点开便签看内容。</p>
+      <h3>先选个身份</h3>
+      <p id="npGateDesc">游客可以直接逛这棵树；主人需要密码，登录后能查看树上每一张便签的内容。</p>
       <div class="np-row">
         <button class="np-btn" id="npGuest" type="button">游客</button>
         <button class="np-btn primary" id="npHost" type="button">主人</button>
@@ -1879,7 +1879,13 @@ function openNotePanel() {
     : '树上还没有留言，来做第一个';
   const roleText = role ? ' · 当前身份：' + (role === 'host' ? '主人' : '游客') : '';
   el('npCount').textContent = noteCountText + roleText;
-  showNoteView('npIdentity');
+  if (!role) {
+    showNoteView('npIdentity');       // 进门先选身份
+  } else if (role === 'host') {
+    showNoteView('npHostMenu');
+  } else {
+    showComposeView();
+  }
 }
 
 function showComposeView() {
@@ -1906,7 +1912,7 @@ noteBtn.addEventListener('click', (e) => {
 
 el('npGuest').addEventListener('click', () => {
   role = 'guest';
-  showComposeView();
+  notePanel.classList.remove('show');
 });
 
 el('npHost').addEventListener('click', () => {
@@ -1983,6 +1989,9 @@ el('npReadClose').addEventListener('click', () => notePanel.classList.remove('sh
 notePanel.addEventListener('pointerdown', (e) => {
   if (e.target === notePanel) notePanel.classList.remove('show');
 });
+
+// 进入页面就先问身份（游客/主人）
+setTimeout(() => { if (!role) openNotePanel(); }, 500);
 
 function pickNote(clientX, clientY) {
   if (!noteMeshes.length) return null;
@@ -2153,6 +2162,7 @@ animate();
 </script>
 </body>
 </html>
+
 
 
 
