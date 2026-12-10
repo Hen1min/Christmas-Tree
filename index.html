@@ -20,7 +20,7 @@
     filter: drop-shadow(0 1px 1px rgba(255, 255, 255, .65));
   }
   #hint {
-    position: fixed; bottom: 4.5vh; left: 0; right: 0; text-align: center;
+    position: fixed; bottom: 2.4vh; left: 0; right: 0; text-align: center;
     font: 400 13px/1.6 "Segoe UI", "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
     color: rgba(45, 24, 18, .92); letter-spacing: .14em; text-shadow: 0 1px 0 rgba(255, 240, 235, .22);
     pointer-events: none; user-select: none; transition: opacity 1s ease;
@@ -60,19 +60,27 @@
 
 
   #noteBtn {
-    position: fixed; right: 18px; bottom: calc(4vh + 100px);
-    height: 34px; padding: 0 13px;
-    display: grid; place-items: center;
-    border-radius: 17px;
-    border: 1px solid rgba(150, 210, 255, .35);
-    background: rgba(12, 22, 34, .55); color: #cfe6ff;
-    font: 12px/1 "Segoe UI", "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
-    letter-spacing: .06em; cursor: pointer;
-    backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px);
-    transition: opacity .25s ease, transform .25s ease, border-color .25s ease;
+    position: fixed; left: 50%; bottom: 7vh; transform: translateX(-50%);
+    height: 42px; padding: 0 24px;
+    display: inline-flex; align-items: center; gap: 8px;
+    border-radius: 21px;
+    border: 1px solid rgba(255, 214, 168, .62);
+    background: linear-gradient(180deg, rgba(122, 58, 40, .86), rgba(78, 32, 24, .9));
+    color: #ffe9cf;
+    font: 13.5px/1 "Segoe UI", "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
+    letter-spacing: .1em; cursor: pointer;
+    backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
+    box-shadow: 0 10px 26px rgba(0, 0, 0, .38), 0 0 22px rgba(255, 186, 120, .22);
+    transition: transform .2s ease, border-color .2s ease, box-shadow .2s ease;
     -webkit-tap-highlight-color: transparent;
+    z-index: 5;
   }
-  #noteBtn:hover { transform: scale(1.05); border-color: rgba(180, 225, 255, .6); }
+  #noteBtn::before { content: "✎"; font-size: 15px; opacity: .9; }
+  #noteBtn:hover {
+    transform: translateX(-50%) scale(1.04);
+    border-color: rgba(255, 232, 196, .9);
+    box-shadow: 0 12px 30px rgba(0, 0, 0, .42), 0 0 28px rgba(255, 196, 130, .3);
+  }
 
   #notePanel {
     position: fixed; inset: 0; z-index: 30;
@@ -137,7 +145,7 @@
 <div id="hint">拖动旋转 · 点礼盒开盖 · 滚轮 / 双指缩放</div>
 <button id="musicBtn" type="button" aria-label="背景音乐开关">♪</button>
 <a id="logBtn" href="./changelog.html">更新日志</a>
-<button id="noteBtn" type="button">挂留言</button>
+<button id="noteBtn" type="button">挂一条留言</button>
 
 <div id="notePanel" role="dialog" aria-modal="true">
   <div class="np-card">
@@ -169,7 +177,10 @@
         <button class="np-btn primary" id="npHostWrite" type="button">写一条留言</button>
         <button class="np-btn ghost" id="npHostClose" type="button">关闭</button>
       </div>
-      <div class="np-hint">关闭面板后直接点树上的便签就能看内容</div>
+      <div class="np-row" style="margin-top:8px">
+        <button class="np-btn" id="npExport" type="button">导出留言（.json）</button>
+      </div>
+      <div class="np-hint" id="npHostTip">把导出的 notes.json 提交到仓库根目录，所有人打开就都能看到</div>
     </div>
 
     <div id="npCompose" class="np-view">
@@ -1679,7 +1690,6 @@ musicBtn.addEventListener('click', (e) => {
 paintMusic();
 /* ---------- 圣诞树留言：三条绳子，便签挂上去跟着树一起转 ---------- */
 const NOTE_KEY = 'xmas-notes-v1';
-const ROLE_KEY = 'xmas-role';
 const HOST_PASSWORD = '282057';
 const NOTE_ROWS = [
   { y: 1.62, slots: 12 },
@@ -1795,6 +1805,38 @@ try {
   notes = [];
 }
 
+function noteKeyOf(n) {
+  if (n.id) return n.id;
+  return 'legacy-' + (n.ts || 0) + '-' + (n.row || 0) + '-' + (n.slot || 0);
+}
+
+// 把仓库里的 notes.json 合并进来（同 id 不重复）
+function mergeNotesFromRepo(list) {
+  if (!Array.isArray(list)) return 0;
+  const have = new Set(notes.map(noteKeyOf));
+  let added = 0;
+  for (const item of list) {
+    if (!item || typeof item.text !== 'string') continue;
+    const id = noteKeyOf(item);
+    if (have.has(id)) continue;
+    notes.push({
+      id: id,
+      text: String(item.text).slice(0, 60),
+      name: String(item.name || '').slice(0, 12),
+      row: Number(item.row) || 0,
+      slot: Number(item.slot) || 0,
+      ts: Number(item.ts) || Date.now()
+    });
+    have.add(id);
+    added += 1;
+  }
+  if (added) {
+    saveNotes();
+    rebuildNotes();
+  }
+  return added;
+}
+
 function saveNotes() {
   try { localStorage.setItem(NOTE_KEY, JSON.stringify(notes)); } catch (e) { /* 隐私模式忽略 */ }
 }
@@ -1811,11 +1853,17 @@ function nextFreeSlot() {
 
 rebuildNotes();
 
+// 仓库根目录如果放了 notes.json（主人导出的），所有人打开都会合并显示
+fetch('./notes.json', { cache: 'no-store' })
+  .then((r) => (r.ok ? r.json() : null))
+  .then((list) => { if (list) mergeNotesFromRepo(list); })
+  .catch(() => {});
+
 /* ---- 面板交互 ---- */
 const noteBtn = el('noteBtn');
 const notePanel = el('notePanel');
+// 身份只存在内存里：每次刷新页面都要重新选一次
 let role = null;
-try { role = sessionStorage.getItem(ROLE_KEY); } catch (e) { role = null; }
 
 function showNoteView(id) {
   for (const v of ['npIdentity', 'npPass', 'npHostMenu', 'npCompose', 'npRead']) {
@@ -1858,7 +1906,6 @@ noteBtn.addEventListener('click', (e) => {
 
 el('npGuest').addEventListener('click', () => {
   role = 'guest';
-  try { sessionStorage.setItem(ROLE_KEY, 'guest'); } catch (e) {}
   showComposeView();
 });
 
@@ -1874,11 +1921,9 @@ el('npPassBack').addEventListener('click', () => showNoteView('npIdentity'));
 el('npPassOk').addEventListener('click', () => {
   if (el('npPassInput').value.trim() === HOST_PASSWORD) {
     role = 'host';
-    try { sessionStorage.setItem(ROLE_KEY, 'host'); } catch (e) {}
     showNoteView('npHostMenu');
   } else {
     role = null;
-    try { sessionStorage.removeItem(ROLE_KEY); } catch (e) {}
     showNoteView('npIdentity');
     el('npCount').textContent = '密码不对，已返回身份选择';
   }
@@ -1900,6 +1945,7 @@ el('npHang').addEventListener('click', () => {
     return;
   }
   notes.push({
+    id: 'n' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
     text: text.slice(0, 60),
     name: name.slice(0, 12),
     row: slot.row,
@@ -1914,6 +1960,24 @@ el('npHang').addEventListener('click', () => {
 
 el('npClose').addEventListener('click', () => notePanel.classList.remove('show'));
 el('npHostWrite').addEventListener('click', () => showComposeView());
+
+el('npExport').addEventListener('click', () => {
+  try {
+    const data = JSON.stringify(notes, null, 2);
+    const blob = new Blob([data], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'notes.json';
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    setTimeout(() => URL.revokeObjectURL(url), 2000);
+    el('npHostTip').textContent = '已导出 ' + notes.length + ' 条，把文件提交到仓库根目录即可共享';
+  } catch (err) {
+    el('npHostTip').textContent = '导出失败：' + err.message;
+  }
+});
 el('npHostClose').addEventListener('click', () => notePanel.classList.remove('show'));
 el('npReadClose').addEventListener('click', () => notePanel.classList.remove('show'));
 notePanel.addEventListener('pointerdown', (e) => {
@@ -2089,6 +2153,10 @@ animate();
 </script>
 </body>
 </html>
+
+
+
+
 
 
 
