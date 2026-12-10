@@ -59,6 +59,69 @@
   #logBtn:hover { transform: scale(1.05); border-color: rgba(180, 225, 255, .6); }
 
 
+  #noteBtn {
+    position: fixed; right: 18px; bottom: calc(4vh + 100px);
+    height: 34px; padding: 0 13px;
+    display: grid; place-items: center;
+    border-radius: 17px;
+    border: 1px solid rgba(150, 210, 255, .35);
+    background: rgba(12, 22, 34, .55); color: #cfe6ff;
+    font: 12px/1 "Segoe UI", "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
+    letter-spacing: .06em; cursor: pointer;
+    backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px);
+    transition: opacity .25s ease, transform .25s ease, border-color .25s ease;
+    -webkit-tap-highlight-color: transparent;
+  }
+  #noteBtn:hover { transform: scale(1.05); border-color: rgba(180, 225, 255, .6); }
+
+  #notePanel {
+    position: fixed; inset: 0; z-index: 30;
+    display: none; place-items: center;
+    background: rgba(6, 8, 14, .58);
+    backdrop-filter: blur(4px); -webkit-backdrop-filter: blur(4px);
+    padding: 20px;
+  }
+  #notePanel.show { display: grid; }
+  .np-card {
+    width: min(380px, 100%);
+    padding: 18px 18px 16px; border-radius: 16px;
+    border: 1px solid rgba(150, 210, 255, .25);
+    background: rgba(13, 17, 28, .96);
+    color: #e6eefc;
+    font: 13px/1.7 "Segoe UI", "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
+    box-shadow: 0 20px 60px rgba(0, 0, 0, .6);
+  }
+  .np-card h3 { margin: 0 0 4px; font-size: 15px; letter-spacing: .06em; font-weight: 600; }
+  .np-card p { margin: 0 0 12px; font-size: 12px; color: rgba(208, 226, 255, .66); }
+  .np-view { display: none; }
+  .np-view.on { display: block; }
+  .np-row { display: flex; gap: 10px; }
+  .np-btn {
+    flex: 1; padding: 10px 12px; border-radius: 10px; cursor: pointer;
+    border: 1px solid rgba(150, 210, 255, .3);
+    background: rgba(30, 44, 66, .6); color: #dcebff;
+    font: 12.5px/1 "Segoe UI", "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
+  }
+  .np-btn.primary { border-color: rgba(140, 240, 190, .5); background: rgba(26, 74, 56, .55); color: #b9f6d3; }
+  .np-btn.ghost { background: transparent; color: rgba(200, 220, 245, .68); }
+  .np-input {
+    width: 100%; box-sizing: border-box; margin-bottom: 12px; padding: 10px 12px;
+    border-radius: 10px; border: 1px solid rgba(150, 210, 255, .28);
+    background: rgba(8, 12, 20, .85); color: #e6eefc;
+    font: 13px/1.5 "Segoe UI", "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
+    outline: none;
+  }
+  textarea.np-input { resize: none; height: 86px; }
+  .np-err { color: #ff9a9a; font-size: 12px; min-height: 18px; margin: 0 0 8px; }
+  .np-note-text {
+    white-space: pre-wrap; word-break: break-word;
+    max-height: 42vh; overflow: auto;
+    padding: 12px; border-radius: 10px;
+    background: rgba(255, 255, 255, .05);
+    border: 1px solid rgba(150, 210, 255, .14);
+    font-size: 13.5px;
+  }
+  .np-hint { margin-top: 10px; font-size: 11.5px; color: rgba(190, 212, 240, .55); text-align: center; min-height: 16px; }
   #room {
     position: fixed; inset: 0; width: 100vw; height: 100vh;
     z-index: 0; pointer-events: none;
@@ -73,6 +136,61 @@
 <div id="hint">拖动旋转 · 点礼盒开盖 · 滚轮 / 双指缩放</div>
 <button id="musicBtn" type="button" aria-label="背景音乐开关">♪</button>
 <a id="logBtn" href="./changelog.html">更新日志</a>
+<button id="noteBtn" type="button">挂留言</button>
+
+<div id="notePanel" role="dialog" aria-modal="true">
+  <div class="np-card">
+    <div id="npIdentity" class="np-view on">
+      <h3>挂一条留言</h3>
+      <p>游客可以写一条便签挂到树上；主人登录后既能写，也能点开便签看内容。</p>
+      <div class="np-row">
+        <button class="np-btn" id="npGuest" type="button">游客</button>
+        <button class="np-btn primary" id="npHost" type="button">主人</button>
+      </div>
+      <div class="np-hint" id="npCount"></div>
+    </div>
+
+    <div id="npPass" class="np-view">
+      <h3>主人登录</h3>
+      <p>输入密码后才能查看便签内容。</p>
+      <input id="npPassInput" class="np-input" type="password" inputmode="numeric" placeholder="密码" />
+      <div class="np-err" id="npPassErr"></div>
+      <div class="np-row">
+        <button class="np-btn" id="npPassOk" type="button">进入</button>
+        <button class="np-btn ghost" id="npPassBack" type="button">返回</button>
+      </div>
+    </div>
+
+    <div id="npHostMenu" class="np-view">
+      <h3>主人已登录</h3>
+      <p>可以写一条留言挂上去，也可以点树上任意一张便签查看内容。</p>
+      <div class="np-row">
+        <button class="np-btn primary" id="npHostWrite" type="button">写一条留言</button>
+        <button class="np-btn ghost" id="npHostClose" type="button">关闭</button>
+      </div>
+      <div class="np-hint">关闭面板后直接点树上的便签就能看内容</div>
+    </div>
+
+    <div id="npCompose" class="np-view">
+      <h3>写一条留言</h3>
+      <p id="npComposeHint">最多 60 个字，挂上去会系在树上的绳子上。</p>
+      <textarea id="npText" class="np-input" maxlength="60" placeholder="写点什么…"></textarea>
+      <div class="np-row">
+        <button class="np-btn primary" id="npHang" type="button">挂到树上</button>
+        <button class="np-btn ghost" id="npClose" type="button">关闭</button>
+      </div>
+      <div class="np-hint" id="npTip"></div>
+    </div>
+
+    <div id="npRead" class="np-view">
+      <h3>便签内容</h3>
+      <div class="np-note-text" id="npReadText"></div>
+      <div class="np-row" style="margin-top:12px">
+        <button class="np-btn ghost" id="npReadClose" type="button">关闭</button>
+      </div>
+    </div>
+  </div>
+</div>
 <audio id="bgm" src="./audio/jingle-bells.mp3" loop preload="metadata"></audio>
 
 <div id="fallback">当前浏览器无法启用 WebGL，请换用 Chrome / Edge / Safari 打开。</div>
@@ -1444,6 +1562,10 @@ canvas.addEventListener('pointerup', (e) => {
         ud.toyPick = next;
         ud.toyProgress = 0;
       }
+    } else if (role === 'host') {
+      // 主人点便签就能看内容；游客点了不弹
+      const note = pickNote(e.clientX, e.clientY);
+      if (note) openNoteReader(note);
     }
   }
 });
@@ -1552,6 +1674,258 @@ musicBtn.addEventListener('click', (e) => {
 });
 
 paintMusic();
+/* ---------- 圣诞树留言：三条绳子，便签挂上去跟着树一起转 ---------- */
+const NOTE_KEY = 'xmas-notes-v1';
+const ROLE_KEY = 'xmas-role';
+const HOST_PASSWORD = '282057';
+const NOTE_ROWS = [
+  { y: 1.16, slots: 12 },
+  { y: 1.64, slots: 12 },
+  { y: 2.10, slots: 12 }
+];
+
+function ropeRadiusAt(worldY) {
+  const t = Math.min(0.98, Math.max(0, worldY / H));
+  return R * (1 - t) + 0.05;
+}
+
+// 纸张贴图：米白纸 + 横线 + 顶部小红丝带
+function makeNoteTexture() {
+  const w = 128;
+  const h = 168;
+  const c = document.createElement('canvas');
+  c.width = w;
+  c.height = h;
+  const g = c.getContext('2d');
+  g.fillStyle = '#fdf6e4';
+  g.fillRect(0, 0, w, h);
+  g.strokeStyle = 'rgba(176, 146, 108, .55)';
+  g.lineWidth = 3;
+  g.strokeRect(4, 4, w - 8, h - 8);
+  g.strokeStyle = 'rgba(150, 172, 202, .30)';
+  g.lineWidth = 1.5;
+  for (let y = 52; y < h - 16; y += 22) {
+    g.beginPath();
+    g.moveTo(14, y);
+    g.lineTo(w - 14, y);
+    g.stroke();
+  }
+  g.fillStyle = '#c94f4f';
+  g.fillRect(w / 2 - 11, 0, 22, 20);
+  g.fillStyle = 'rgba(214, 98, 110, .75)';
+  const hx = w / 2;
+  const hy = 34;
+  g.beginPath();
+  g.moveTo(hx, hy + 5);
+  g.bezierCurveTo(hx - 12, hy - 6, hx - 12, hy - 16, hx, hy - 9);
+  g.bezierCurveTo(hx + 12, hy - 16, hx + 12, hy - 6, hx, hy + 5);
+  g.fill();
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  return t;
+}
+const NOTE_TEX = makeNoteTexture();
+
+// 三条绳子（挂在 canopy 里，所以会跟着树一起转）
+const ropeGroup = new THREE.Group();
+canopy.add(ropeGroup);
+const ROPE_MAT = new THREE.MeshStandardMaterial({
+  color: 0xa83434, roughness: 0.75, metalness: 0.05,
+  emissive: 0x2c0a0a, emissiveIntensity: 0.45
+});
+for (const row of NOTE_ROWS) {
+  const ring = new THREE.Mesh(new THREE.TorusGeometry(ropeRadiusAt(row.y), 0.008, 8, 96), ROPE_MAT);
+  ring.rotation.x = Math.PI / 2;
+  ring.position.y = row.y - 0.42;
+  ropeGroup.add(ring);
+}
+
+const noteGroup = new THREE.Group();
+canopy.add(noteGroup);
+const noteMeshes = [];
+
+const NOTE_CARD_MAT = new THREE.MeshStandardMaterial({
+  map: NOTE_TEX, side: THREE.DoubleSide, roughness: 0.85, metalness: 0,
+  emissive: 0xffffff, emissiveMap: NOTE_TEX, emissiveIntensity: 0.55
+});
+const NOTE_STRING_MAT = new THREE.MeshStandardMaterial({
+  color: 0xd8c8a8, roughness: 0.9, emissive: 0x2a2010, emissiveIntensity: 0.3
+});
+
+function makeNoteMesh(note, index) {
+  const row = NOTE_ROWS[note.row] || NOTE_ROWS[0];
+  const radius = ropeRadiusAt(row.y) - 0.01;
+  const ang = (note.slot / row.slots) * Math.PI * 2 + 0.22;
+  const group = new THREE.Group();
+  group.position.set(Math.cos(ang) * radius, row.y - 0.42, Math.sin(ang) * radius);
+  group.rotation.y = Math.atan2(group.position.x, group.position.z);
+  group.rotation.z = ((note.slot * 37) % 7 - 3) * 0.016;
+
+  const string = new THREE.Mesh(new THREE.CylinderGeometry(0.0025, 0.0025, 0.055, 5), NOTE_STRING_MAT);
+  string.position.y = -0.0275;
+  group.add(string);
+
+  const card = new THREE.Mesh(new THREE.PlaneGeometry(0.18, 0.235), NOTE_CARD_MAT);
+  card.position.y = -0.055 - 0.118;
+  group.add(card);
+
+  group.userData.noteIndex = index;
+  return group;
+}
+
+function rebuildNotes() {
+  for (const m of noteMeshes) noteGroup.remove(m);
+  noteMeshes.length = 0;
+  notes.forEach((n, i) => {
+    const m = makeNoteMesh(n, i);
+    noteMeshes.push(m);
+    noteGroup.add(m);
+  });
+}
+
+let notes = [];
+try {
+  const raw = localStorage.getItem(NOTE_KEY);
+  const parsed = raw ? JSON.parse(raw) : [];
+  if (Array.isArray(parsed)) notes = parsed.filter((n) => n && typeof n.text === 'string');
+} catch (e) {
+  notes = [];
+}
+
+function saveNotes() {
+  try { localStorage.setItem(NOTE_KEY, JSON.stringify(notes)); } catch (e) { /* 隐私模式忽略 */ }
+}
+
+function nextFreeSlot() {
+  const used = new Set(notes.map((n) => n.row + ':' + n.slot));
+  for (let r = 0; r < NOTE_ROWS.length; r++) {
+    for (let s = 0; s < NOTE_ROWS[r].slots; s++) {
+      if (!used.has(r + ':' + s)) return { row: r, slot: s };
+    }
+  }
+  return null;
+}
+
+rebuildNotes();
+
+/* ---- 面板交互 ---- */
+const noteBtn = el('noteBtn');
+const notePanel = el('notePanel');
+let role = null;
+try { role = sessionStorage.getItem(ROLE_KEY); } catch (e) { role = null; }
+
+function showNoteView(id) {
+  for (const v of ['npIdentity', 'npPass', 'npHostMenu', 'npCompose', 'npRead']) {
+    const node = el(v);
+    if (node) node.classList.toggle('on', v === id);
+  }
+}
+
+function openNotePanel() {
+  notePanel.classList.add('show');
+  el('npCount').textContent = notes.length
+    ? '树上已经挂了 ' + notes.length + ' 条留言'
+    : '树上还没有留言，来做第一个';
+  if (!role) {
+    showNoteView('npIdentity');
+  } else if (role === 'host') {
+    showNoteView('npHostMenu');
+  } else {
+    showComposeView();
+  }
+}
+
+function showComposeView() {
+  const hint = el('npComposeHint');
+  hint.textContent = role === 'host'
+    ? '主人身份：可以写一条，也可以点树上任意一张便签看内容。'
+    : '最多 60 个字，挂上去会系在树上的绳子上。';
+  el('npTip').textContent = '';
+  showNoteView('npCompose');
+}
+
+function openNoteReader(note) {
+  el('npReadText').textContent = note.text;
+  showNoteView('npRead');
+  notePanel.classList.add('show');
+}
+
+noteBtn.addEventListener('pointerdown', (e) => e.stopPropagation());
+noteBtn.addEventListener('click', (e) => {
+  e.stopPropagation();
+  openNotePanel();
+});
+
+el('npGuest').addEventListener('click', () => {
+  role = 'guest';
+  try { sessionStorage.setItem(ROLE_KEY, 'guest'); } catch (e) {}
+  showComposeView();
+});
+
+el('npHost').addEventListener('click', () => {
+  el('npPassErr').textContent = '';
+  el('npPassInput').value = '';
+  showNoteView('npPass');
+  setTimeout(() => el('npPassInput').focus(), 30);
+});
+
+el('npPassBack').addEventListener('click', () => showNoteView('npIdentity'));
+
+el('npPassOk').addEventListener('click', () => {
+  if (el('npPassInput').value.trim() === HOST_PASSWORD) {
+    role = 'host';
+    try { sessionStorage.setItem(ROLE_KEY, 'host'); } catch (e) {}
+    showNoteView('npHostMenu');
+  } else {
+    role = null;
+    try { sessionStorage.removeItem(ROLE_KEY); } catch (e) {}
+    showNoteView('npIdentity');
+    el('npCount').textContent = '密码不对，已返回身份选择';
+  }
+});
+el('npPassInput').addEventListener('keydown', (e) => {
+  if (e.key === 'Enter') el('npPassOk').click();
+});
+
+el('npHang').addEventListener('click', () => {
+  const text = (el('npText').value || '').trim();
+  if (!text) {
+    el('npTip').textContent = '先写点什么吧';
+    return;
+  }
+  const slot = nextFreeSlot();
+  if (!slot) {
+    el('npTip').textContent = '三条绳子都挂满了';
+    return;
+  }
+  notes.push({ text: text.slice(0, 60), row: slot.row, slot: slot.slot, ts: Date.now() });
+  saveNotes();
+  rebuildNotes();
+  el('npText').value = '';
+  el('npTip').textContent = '挂好啦，拖一下树转转就能看到';
+});
+
+el('npClose').addEventListener('click', () => notePanel.classList.remove('show'));
+el('npHostWrite').addEventListener('click', () => showComposeView());
+el('npHostClose').addEventListener('click', () => notePanel.classList.remove('show'));
+el('npReadClose').addEventListener('click', () => notePanel.classList.remove('show'));
+notePanel.addEventListener('pointerdown', (e) => {
+  if (e.target === notePanel) notePanel.classList.remove('show');
+});
+
+function pickNote(clientX, clientY) {
+  if (!noteMeshes.length) return null;
+  const rect = canvas.getBoundingClientRect();
+  ndc.x = ((clientX - rect.left) / rect.width) * 2 - 1;
+  ndc.y = -((clientY - rect.top) / rect.height) * 2 + 1;
+  raycaster.setFromCamera(ndc, camera);
+  const hits = raycaster.intersectObjects(noteMeshes, true);
+  if (!hits.length) return null;
+  let node = hits[0].object;
+  while (node && typeof node.userData.noteIndex !== 'number') node = node.parent;
+  if (!node) return null;
+  return notes[node.userData.noteIndex] || null;
+}
 /* ---------- 尺寸 ---------- */
 function resize() {
   const w = window.innerWidth;
@@ -1708,6 +2082,11 @@ animate();
 </script>
 </body>
 </html>
+
+
+
+
+
 
 
 
