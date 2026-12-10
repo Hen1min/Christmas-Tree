@@ -1710,10 +1710,11 @@ async function remoteInsertNote(note) {
   if (!res.ok) throw new Error('保存失败 ' + res.status);
 }
 const HOST_PASSWORD = '282057';
+// 顺序 = 挂的顺序：第一行是最上面那圈，挂满再往下
 const NOTE_ROWS = [
-  { y: 1.62, slots: 12 },
+  { y: 2.52, slots: 12 },
   { y: 2.07, slots: 12 },
-  { y: 2.52, slots: 12 }
+  { y: 1.62, slots: 12 }
 ];
 
 function ropeRadiusAt(worldY) {
@@ -2205,6 +2206,7 @@ animate();
 </script>
 </body>
 </html>
+
 
 
 
