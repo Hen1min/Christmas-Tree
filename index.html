@@ -121,6 +121,18 @@
   }
   textarea.np-input { resize: none; height: 86px; }
   .np-err { color: #ff9a9a; font-size: 12px; min-height: 18px; margin: 0 0 8px; }
+  .np-list-item {
+    padding: 9px 11px; margin-bottom: 8px;
+    border-radius: 9px;
+    background: rgba(255, 255, 255, .045);
+    border: 1px solid rgba(150, 210, 255, .12);
+    font-size: 13px;
+  }
+  .np-list-meta {
+    font-size: 11.5px; color: rgba(160, 200, 240, .65);
+    margin-bottom: 3px; letter-spacing: .03em;
+  }
+  .np-list-item .txt { color: #e9f2ff; white-space: pre-wrap; word-break: break-word; }
   .np-read-name { font-size: 12px; color: rgba(190, 212, 240, .62); margin: 0 0 6px; letter-spacing: .04em; }
   .np-note-text {
     white-space: pre-wrap; word-break: break-word;
@@ -180,9 +192,19 @@
         <button class="np-btn ghost" id="npClose" type="button">关闭</button>
       </div>
       <div class="np-row" id="npExportRow" style="margin-top:8px;display:none">
-        <button class="np-btn" id="npExport" type="button">导出留言（.json）</button>
+        <button class="np-btn" id="npAll" type="button">全部留言</button>
+        <button class="np-btn" id="npExport" type="button">导出 .json</button>
       </div>
       <div class="np-hint" id="npTip"></div>
+    </div>
+
+    <div id="npList" class="np-view">
+      <h3>全部留言 <span id="npListCount" style="font-size:12px;color:rgba(190,212,240,.6);font-weight:400"></span></h3>
+      <p>按时间从新到旧排列，点「关闭」回到写留言。</p>
+      <div class="np-note-text" id="npListBody" style="max-height:48vh"></div>
+      <div class="np-row" style="margin-top:12px">
+        <button class="np-btn ghost" id="npListClose" type="button">关闭</button>
+      </div>
     </div>
 
     <div id="npRead" class="np-view">
@@ -1893,7 +1915,7 @@ const notePanel = el('notePanel');
 let role = null;
 
 function showNoteView(id) {
-  for (const v of ['npIdentity', 'npPass', 'npCompose', 'npRead']) {
+  for (const v of ['npIdentity', 'npPass', 'npCompose', 'npList', 'npRead']) {
     const node = el(v);
     if (node) node.classList.toggle('on', v === id);
   }
@@ -1922,6 +1944,42 @@ function showComposeView() {
   const exportRow = el('npExportRow');
   if (exportRow) exportRow.style.display = role === 'host' ? 'flex' : 'none';
   showNoteView('npCompose');
+}
+
+function formatNoteTime(ts) {
+  if (!ts) return '';
+  try {
+    return new Date(ts).toLocaleString('zh-CN', {
+      month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit'
+    });
+  } catch (e) {
+    return '';
+  }
+}
+
+function openNoteList() {
+  const list = notes.slice().sort((a, b) => (b.ts || 0) - (a.ts || 0));
+  el('npListCount').textContent = '(' + list.length + ' 条)';
+  const body = el('npListBody');
+  body.innerHTML = '';
+  if (!list.length) {
+    body.textContent = '树上还没有留言。';
+  } else {
+    for (const n of list) {
+      const item = document.createElement('div');
+      item.className = 'np-list-item';
+      const meta = document.createElement('div');
+      meta.className = 'np-list-meta';
+      meta.textContent = (n.name || '匿名') + ' · ' + formatNoteTime(n.ts);
+      const txt = document.createElement('div');
+      txt.className = 'txt';
+      txt.textContent = n.text;
+      item.appendChild(meta);
+      item.appendChild(txt);
+      body.appendChild(item);
+    }
+  }
+  showNoteView('npList');
 }
 
 function openNoteReader(note) {
@@ -2012,6 +2070,8 @@ el('npHang').addEventListener('click', () => {
 });
 
 el('npClose').addEventListener('click', () => notePanel.classList.remove('show'));
+el('npAll').addEventListener('click', openNoteList);
+el('npListClose').addEventListener('click', () => showComposeView());
 
 el('npExport').addEventListener('click', () => {
   try {
@@ -2207,6 +2267,8 @@ animate();
 </script>
 </body>
 </html>
+
+
 
 
 
