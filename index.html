@@ -118,8 +118,9 @@ function roomRoundRect(c, x, y, w, h, r) {
 }
 
 let lastGroundY = null;
+let lastShadows = null;
 
-function drawRoom(groundY) {
+function drawRoom(groundY, shadows) {
   const W = window.innerWidth;
   const H = window.innerHeight;
   const dpr = Math.min(window.devicePixelRatio || 1, 2);
@@ -390,6 +391,8 @@ function drawRoom(groundY) {
 
   /* ---- 地板：墙脚线在树后面，树和礼盒都站在这条线下方 ---- */
   if (typeof groundY === 'number' && groundY > 0) lastGroundY = groundY;
+  if (Array.isArray(shadows)) lastShadows = shadows;
+  const groundShadows = Array.isArray(shadows) ? shadows : (lastShadows || []);
   // 墙脚线高度：由 3D 场景里地面原点投影到屏幕的位置决定，桌面和手机都能对上
   const groundScreenY = lastGroundY || H * 0.88;
   const baseY = groundScreenY - Math.max(8, H * 0.035);
@@ -409,17 +412,64 @@ function drawRoom(groundY) {
   c.fillStyle = floor;
   c.fillRect(0, baseY, W, H - baseY);
 
-  // 地板缝：往远处收拢，做出一点透视
-  c.strokeStyle = 'rgba(70, 40, 26, 0.16)';
-  c.lineWidth = Math.max(1, W * 0.0012);
+  // 每个物体底下的接触阴影：位置和大小来自 3D 相机投影，所以一定是“贴着地”的
+  if (groundShadows.length) {
+    for (const sh of groundShadows) {
+      const gx = sh.x;
+      const gy = sh.y;
+      const rx = Math.max(6, sh.rx);
+      const ry = Math.max(3, sh.ry);
+      const core = 'rgba(26, 12, 8, ';
+      const grad = c.createRadialGradient(0, 0, 0, 0, 0, rx);
+      grad.addColorStop(0, core + sh.a + ')');
+      grad.addColorStop(0.55, core + (sh.a * 0.55).toFixed(3) + ')');
+      grad.addColorStop(1, core + '0)');
+      c.save();
+      c.translate(gx, gy);
+      c.scale(1, ry / rx);
+      c.fillStyle = grad;
+      c.beginPath();
+      c.arc(0, 0, rx, 0, Math.PI * 2);
+      c.fill();
+      c.restore();
+    }
+  }
+
+  // 地板：纵向缝（往上收拢到灭点）+ 横向缝（越远越密），才有“地面”的感觉
+  const floorH = H - baseY;
+  const vpX = W * 0.5;
+  const vpY = baseY - floorH * 1.15;   // 灭点在墙上方
+  c.save();
+  c.beginPath();
+  c.rect(0, baseY, W, floorH);
+  c.clip();
+  c.strokeStyle = 'rgba(70, 40, 26, 0.18)';
+  c.lineWidth = Math.max(1, W * 0.0011);
   for (let i = -9; i <= 9; i++) {
-    const topX = W * 0.5 + i * (W * 0.058);
     const botX = W * 0.5 + i * (W * 0.105);
     c.beginPath();
-    c.moveTo(topX, baseY);
-    c.lineTo(botX, H);
+    c.moveTo(botX, H);
+    c.lineTo(vpX + (botX - vpX) * 0.42, vpY + (H - vpY) * 0.42);
     c.stroke();
   }
+  const rows = 7;
+  for (let r = 1; r <= rows; r++) {
+    const k = Math.pow(r / rows, 1.9);
+    const y = baseY + floorH * k;
+    c.strokeStyle = 'rgba(70, 40, 26, ' + (0.16 - k * 0.10).toFixed(3) + ')';
+    c.beginPath();
+    c.moveTo(0, y);
+    c.lineTo(W, y);
+    c.stroke();
+  }
+  c.restore();
+
+  // 窗光落在地板上的一小块亮面
+  const spill = c.createRadialGradient(W * 0.78, baseY + floorH * 0.35, 0, W * 0.78, baseY + floorH * 0.35, W * 0.22);
+  spill.addColorStop(0, 'rgba(255, 244, 226, 0.16)');
+  spill.addColorStop(1, 'rgba(255, 244, 226, 0)');
+  c.fillStyle = spill;
+  c.fillRect(0, baseY, W, floorH);
 
   // 墙脚线下的阴影，让墙和地真的接上
   const seamShadow = c.createLinearGradient(0, baseY, 0, baseY + H * 0.05);
@@ -462,7 +512,7 @@ function drawRoom(groundY) {
 }
 
 // 每分钟重画一次，窗外的天色会跟着时间自己变
-setInterval(() => drawRoom(lastGroundY), 60000);
+setInterval(() => drawRoom(lastGroundY, lastShadows || undefined), 60000);
 
 window.addEventListener('resize', () => drawRoom());
 
@@ -505,6 +555,7 @@ function makeGlowTexture(size = 128) {
   return t;
 }
 const GLOW = makeGlowTexture();
+
 
 /* 四角星芒贴图：给树上的闪光点用 */
 function makeSparkleTexture(size = 128) {
@@ -855,6 +906,7 @@ const groundGlow = new THREE.Mesh(
     depthWrite: false, blending: THREE.AdditiveBlending
   })
 );
+
 groundGlow.rotation.x = -Math.PI / 2;
 groundGlow.position.y = -0.015;
 scene.add(groundGlow);
@@ -1253,17 +1305,6 @@ for (const spec of giftSpecs) {
   innerGlow.scale.setScalar(w * 0.95);
   group.add(innerGlow);
 
-  // 盒子底下的一圈暖光，把它压在地面上
-  const halo = new THREE.Mesh(
-    new THREE.PlaneGeometry(w * 2.6, d * 2.6),
-    new THREE.MeshBasicMaterial({
-      map: GLOW, color: spec.ribbon, transparent: true, opacity: 0.18,
-      depthWrite: false, blending: THREE.AdditiveBlending
-    })
-  );
-  halo.rotation.x = -Math.PI / 2;
-  halo.position.y = 0.004;
-  group.add(halo);
 
   // 六个玩具各建一份放在盒子里，默认全隐藏；开盖时随机挑一个蹦出来
   const toyScale = (0.85 * Math.min(w, d)) / 0.26;
@@ -1523,8 +1564,24 @@ function resize() {
   camera.updateProjectionMatrix();
   layoutCamera();
   layoutGifts();
-  const groundPoint = new THREE.Vector3(0, 0, 0).project(camera);
-  drawRoom((1 - (groundPoint.y * 0.5 + 0.5)) * h);
+  camera.updateMatrixWorld();
+  const projectToScreen = (wx, wy, wz) => {
+    const v = new THREE.Vector3(wx, wy, wz).project(camera);
+    return { x: (v.x * 0.5 + 0.5) * w, y: (1 - (v.y * 0.5 + 0.5)) * h };
+  };
+  const groundOrigin = projectToScreen(0, 0, 0);
+  const unit = Math.max(1, projectToScreen(1, 0, 0).x - groundOrigin.x);   // 一个世界单位在屏幕上多少像素
+
+  const groundShadows = [{
+    x: groundOrigin.x, y: groundOrigin.y,
+    rx: unit * 1.85, ry: unit * 0.46, a: 0.45
+  }];
+  for (const g of gifts.children) {
+    const p = projectToScreen(g.position.x, 0, g.position.z);
+    groundShadows.push({ x: p.x, y: p.y + unit * 0.05, rx: unit * 1.05, ry: unit * 0.38, a: 0.70 });
+  }
+
+  drawRoom(groundOrigin.y, groundShadows);
   foliageMat.uniforms.uPixelRatio.value = renderer.getPixelRatio();
   renderer.render(scene, camera);
 }
@@ -1651,6 +1708,17 @@ animate();
 </script>
 </body>
 </html>
+
+
+
+
+
+
+
+
+
+
+
 
 
 
