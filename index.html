@@ -1679,7 +1679,7 @@ musicBtn.addEventListener('click', (e) => {
 
 paintMusic();
 /* ---------- 圣诞树留言：三条绳子，便签挂上去跟着树一起转 ---------- */
-const NOTE_KEY = 'xmas-notes-v1';
+const NOTE_KEY = 'xmas-notes-v2';
 
 // 想让大家共享留言：填上 Supabase 项目地址和 anon key（留空则只用本地存储 + notes.json）
 const SUPABASE_URL = 'https://gpmtfdzefqysvyokally.supabase.co';
@@ -1831,8 +1831,9 @@ function noteKeyOf(n) {
 }
 
 // 把仓库里的 notes.json 合并进来（同 id 不重复）
-function mergeNotesFromRepo(list) {
+function mergeNotesFromRepo(list, replace) {
   if (!Array.isArray(list)) return 0;
+  if (replace) notes = [];
   const have = new Set(notes.map(noteKeyOf));
   let added = 0;
   for (const item of list) {
@@ -1850,7 +1851,7 @@ function mergeNotesFromRepo(list) {
     have.add(id);
     added += 1;
   }
-  if (added) {
+  if (added || replace) {
     saveNotes();
     rebuildNotes();
   }
@@ -1876,7 +1877,7 @@ rebuildNotes();
 // 有后端就用后端；没有就退回仓库根目录的 notes.json（主人导出的），所有人打开都会合并显示
 if (USE_REMOTE) {
   remoteLoadNotes()
-    .then((list) => mergeNotesFromRepo(list))
+    .then((list) => mergeNotesFromRepo(list, true))   // 后端为准：库里没有的就从树上拿掉
     .catch(() => {});
 } else {
   fetch('./notes.json', { cache: 'no-store' })
@@ -2206,6 +2207,7 @@ animate();
 </script>
 </body>
 </html>
+
 
 
 
