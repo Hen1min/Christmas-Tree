@@ -31,7 +31,7 @@
     color: #cfe3ff; font: 14px/1.8 system-ui, sans-serif; text-align: center; padding: 24px;
   }
   #musicBtn {
-    position: fixed; right: 18px; bottom: 4vh; width: 44px; height: 44px;
+    position: fixed; right: 18px; bottom: 4vh; width: 44px; height: 44px; z-index: 5;
     border-radius: 50%; border: 1px solid rgba(150, 210, 255, .35);
     background: rgba(12, 22, 34, .55); color: #cfe6ff;
     font: 19px/1 system-ui, sans-serif; cursor: pointer;
@@ -44,7 +44,7 @@
   #musicBtn.off { opacity: .4; }
 
   #logBtn {
-    position: fixed; right: 18px; bottom: calc(4vh + 56px);
+    position: fixed; right: 18px; bottom: calc(4vh + 56px); z-index: 5;
     height: 34px; padding: 0 13px;
     display: grid; place-items: center;
     border-radius: 17px;
@@ -170,19 +170,6 @@
       </div>
     </div>
 
-    <div id="npHostMenu" class="np-view">
-      <h3>主人已登录</h3>
-      <p>可以写一条留言挂上去，也可以点树上任意一张便签查看内容。</p>
-      <div class="np-row">
-        <button class="np-btn primary" id="npHostWrite" type="button">写一条留言</button>
-        <button class="np-btn ghost" id="npHostClose" type="button">关闭</button>
-      </div>
-      <div class="np-row" style="margin-top:8px">
-        <button class="np-btn" id="npExport" type="button">导出留言（.json）</button>
-      </div>
-      <div class="np-hint" id="npHostTip">把导出的 notes.json 提交到仓库根目录，所有人打开就都能看到</div>
-    </div>
-
     <div id="npCompose" class="np-view">
       <h3>写一条留言</h3>
       <p id="npComposeHint">留言最多 60 个字，署名最多 12 个字。</p>
@@ -191,6 +178,9 @@
       <div class="np-row">
         <button class="np-btn primary" id="npHang" type="button">挂到树上</button>
         <button class="np-btn ghost" id="npClose" type="button">关闭</button>
+      </div>
+      <div class="np-row" id="npExportRow" style="margin-top:8px;display:none">
+        <button class="np-btn" id="npExport" type="button">导出留言（.json）</button>
       </div>
       <div class="np-hint" id="npTip"></div>
     </div>
@@ -1690,6 +1680,35 @@ musicBtn.addEventListener('click', (e) => {
 paintMusic();
 /* ---------- 圣诞树留言：三条绳子，便签挂上去跟着树一起转 ---------- */
 const NOTE_KEY = 'xmas-notes-v1';
+
+// 想让大家共享留言：填上 Supabase 项目地址和 anon key（留空则只用本地存储 + notes.json）
+const SUPABASE_URL = '';
+const SUPABASE_ANON_KEY = '';
+const SUPABASE_TABLE = 'notes';
+const USE_REMOTE = Boolean(SUPABASE_URL && SUPABASE_ANON_KEY);
+
+async function remoteLoadNotes() {
+  const res = await fetch(
+    SUPABASE_URL + '/rest/v1/' + SUPABASE_TABLE + '?select=*&order=ts.asc',
+    { headers: { apikey: SUPABASE_ANON_KEY, Authorization: 'Bearer ' + SUPABASE_ANON_KEY } }
+  );
+  if (!res.ok) throw new Error('读取失败 ' + res.status);
+  return res.json();
+}
+
+async function remoteInsertNote(note) {
+  const res = await fetch(SUPABASE_URL + '/rest/v1/' + SUPABASE_TABLE, {
+    method: 'POST',
+    headers: {
+      apikey: SUPABASE_ANON_KEY,
+      Authorization: 'Bearer ' + SUPABASE_ANON_KEY,
+      'Content-Type': 'application/json',
+      Prefer: 'return=minimal'
+    },
+    body: JSON.stringify(note)
+  });
+  if (!res.ok) throw new Error('保存失败 ' + res.status);
+}
 const HOST_PASSWORD = '282057';
 const NOTE_ROWS = [
   { y: 1.62, slots: 12 },
@@ -1853,11 +1872,17 @@ function nextFreeSlot() {
 
 rebuildNotes();
 
-// 仓库根目录如果放了 notes.json（主人导出的），所有人打开都会合并显示
-fetch('./notes.json', { cache: 'no-store' })
-  .then((r) => (r.ok ? r.json() : null))
-  .then((list) => { if (list) mergeNotesFromRepo(list); })
-  .catch(() => {});
+// 有后端就用后端；没有就退回仓库根目录的 notes.json（主人导出的），所有人打开都会合并显示
+if (USE_REMOTE) {
+  remoteLoadNotes()
+    .then((list) => mergeNotesFromRepo(list))
+    .catch(() => {});
+} else {
+  fetch('./notes.json', { cache: 'no-store' })
+    .then((r) => (r.ok ? r.json() : null))
+    .then((list) => { if (list) mergeNotesFromRepo(list); })
+    .catch(() => {});
+}
 
 /* ---- 面板交互 ---- */
 const noteBtn = el('noteBtn');
@@ -1866,7 +1891,7 @@ const notePanel = el('notePanel');
 let role = null;
 
 function showNoteView(id) {
-  for (const v of ['npIdentity', 'npPass', 'npHostMenu', 'npCompose', 'npRead']) {
+  for (const v of ['npIdentity', 'npPass', 'npCompose', 'npRead']) {
     const node = el(v);
     if (node) node.classList.toggle('on', v === id);
   }
@@ -1881,10 +1906,8 @@ function openNotePanel() {
   el('npCount').textContent = noteCountText + roleText;
   if (!role) {
     showNoteView('npIdentity');       // 进门先选身份
-  } else if (role === 'host') {
-    showNoteView('npHostMenu');
   } else {
-    showComposeView();
+    showComposeView();                // 游客和主人都直接进写留言
   }
 }
 
@@ -1894,6 +1917,8 @@ function showComposeView() {
     ? '主人身份：可以写一条，也可以点树上任意一张便签看内容。'
     : '最多 60 个字，挂上去会系在树上的绳子上。';
   el('npTip').textContent = '';
+  const exportRow = el('npExportRow');
+  if (exportRow) exportRow.style.display = role === 'host' ? 'flex' : 'none';
   showNoteView('npCompose');
 }
 
@@ -1927,7 +1952,7 @@ el('npPassBack').addEventListener('click', () => showNoteView('npIdentity'));
 el('npPassOk').addEventListener('click', () => {
   if (el('npPassInput').value.trim() === HOST_PASSWORD) {
     role = 'host';
-    showNoteView('npHostMenu');
+    showComposeView();
   } else {
     role = null;
     showNoteView('npIdentity');
@@ -1950,22 +1975,41 @@ el('npHang').addEventListener('click', () => {
     el('npTip').textContent = '三条绳子都挂满了';
     return;
   }
-  notes.push({
+  const newNote = {
     id: 'n' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
     text: text.slice(0, 60),
     name: name.slice(0, 12),
     row: slot.row,
     slot: slot.slot,
     ts: Date.now()
-  });
-  saveNotes();
-  rebuildNotes();
+  };
   el('npText').value = '';
-  el('npTip').textContent = '挂好啦，拖一下树转转就能看到';
+  el('npName').value = '';
+
+  if (USE_REMOTE) {
+    el('npTip').textContent = '正在挂…';
+    remoteInsertNote(newNote)
+      .then(() => {
+        notes.push(newNote);
+        saveNotes();
+        rebuildNotes();
+        el('npTip').textContent = '挂好啦，大家都看得到';
+      })
+      .catch((err) => {
+        notes.push(newNote);
+        saveNotes();
+        rebuildNotes();
+        el('npTip').textContent = '后端没连上（' + err.message + '），先存在本地了';
+      });
+  } else {
+    notes.push(newNote);
+    saveNotes();
+    rebuildNotes();
+    el('npTip').textContent = '挂好啦，拖一下树转转就能看到';
+  }
 });
 
 el('npClose').addEventListener('click', () => notePanel.classList.remove('show'));
-el('npHostWrite').addEventListener('click', () => showComposeView());
 
 el('npExport').addEventListener('click', () => {
   try {
@@ -1984,7 +2028,6 @@ el('npExport').addEventListener('click', () => {
     el('npHostTip').textContent = '导出失败：' + err.message;
   }
 });
-el('npHostClose').addEventListener('click', () => notePanel.classList.remove('show'));
 el('npReadClose').addEventListener('click', () => notePanel.classList.remove('show'));
 notePanel.addEventListener('pointerdown', (e) => {
   if (e.target === notePanel) notePanel.classList.remove('show');
@@ -2162,6 +2205,9 @@ animate();
 </script>
 </body>
 </html>
+
+
+
 
 
 

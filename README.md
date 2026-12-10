@@ -129,4 +129,37 @@ changelog.html             更新日志页（点页面右下角「更新日志�
 | 地毯 | `rugRx`、`rugRy`、三个 `rug.addColorStop` |
 | 换回纯黑背景 | 把 `renderer.setClearColor(0x000000, 0)` 改回 `(0x03050a, 1)`，并删掉 `#room` 画布 |
 
+## 留言功能
 
+- 进页面先选身份：游客直接进；主人要密码（`index.html` 里的 `HOST_PASSWORD`）
+- 树上三圈绳子，便签按「上→下、从左到右」依次挂，每圈 12 个
+- 主人可以点便签看内容，也能在写留言页底部「导出留言（.json）」
+
+### 接后端（Supabase，免费额度够用）
+
+1. 建项目，在 SQL Editor 里跑：
+
+```sql
+create table public.notes (
+  id    text primary key,
+  text  text not null,
+  name  text,
+  row   int4 not null,
+  slot  int4 not null,
+  ts    int8 not null
+);
+alter table public.notes enable row level security;
+create policy "anyone can read"  on public.notes for select using (true);
+create policy "anyone can write" on public.notes for insert with check (true);
+```
+
+2. 把 `index.html` 里这两个常量填上（Project Settings → API）：
+
+```js
+const SUPABASE_URL = 'https://xxxx.supabase.co';
+const SUPABASE_ANON_KEY = 'eyJhbGciOi...';
+```
+
+3. 推上去。填了就走后端（留言所有人可见、实时读取）；没填就退回本地存储 + 仓库根目录的 `notes.json`。
+
+> `anon key` 本来就是公开在浏览器里的，安全性靠 RLS 策略（上面的表只允许读+插入，不允许改删）。想限制长度/频率，可以在策略里加 `check` 条件。
