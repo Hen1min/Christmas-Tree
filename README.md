@@ -163,3 +163,13 @@ const SUPABASE_ANON_KEY = 'eyJhbGciOi...';
 3. 推上去。填了就走后端（留言所有人可见、实时读取）；没填就退回本地存储 + 仓库根目录的 `notes.json`。
 
 > `anon key` 本来就是公开在浏览器里的，安全性靠 RLS 策略（上面的表只允许读+插入，不允许改删）。想限制长度/频率，可以在策略里加 `check` 条件。
+
+### 更新日志怎么加（避免重复）
+
+`changelog.html` 里每一条是 `<article class="entry">`，**只有最新一条**加 `latest` 类和 `最新` 标签。
+
+加新的一条时：
+1. 把原来第一条的 `class="entry latest"` 改成 `class="entry"`，同时删掉它的 `<span class="tag">最新</span>`
+2. 在 `<header>…</header>` 之后插入新的 `<article class="entry latest">…</article>`
+
+> 别用「查找第一处 latest 然后插在前面」的脚本 —— 如果不先去掉旧条目的 latest 类，会不断堆积重复的最新块。
