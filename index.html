@@ -113,6 +113,7 @@
   }
   textarea.np-input { resize: none; height: 86px; }
   .np-err { color: #ff9a9a; font-size: 12px; min-height: 18px; margin: 0 0 8px; }
+  .np-read-name { font-size: 12px; color: rgba(190, 212, 240, .62); margin: 0 0 6px; letter-spacing: .04em; }
   .np-note-text {
     white-space: pre-wrap; word-break: break-word;
     max-height: 42vh; overflow: auto;
@@ -173,7 +174,8 @@
 
     <div id="npCompose" class="np-view">
       <h3>写一条留言</h3>
-      <p id="npComposeHint">最多 60 个字，挂上去会系在树上的绳子上。</p>
+      <p id="npComposeHint">留言最多 60 个字，署名最多 12 个字。</p>
+      <input id="npName" class="np-input" type="text" maxlength="12" placeholder="署名（可不填）" />
       <textarea id="npText" class="np-input" maxlength="60" placeholder="写点什么…"></textarea>
       <div class="np-row">
         <button class="np-btn primary" id="npHang" type="button">挂到树上</button>
@@ -184,6 +186,7 @@
 
     <div id="npRead" class="np-view">
       <h3>便签内容</h3>
+      <div class="np-read-name" id="npReadName"></div>
       <div class="np-note-text" id="npReadText"></div>
       <div class="np-row" style="margin-top:12px">
         <button class="np-btn ghost" id="npReadClose" type="button">关闭</button>
@@ -1679,9 +1682,9 @@ const NOTE_KEY = 'xmas-notes-v1';
 const ROLE_KEY = 'xmas-role';
 const HOST_PASSWORD = '282057';
 const NOTE_ROWS = [
-  { y: 1.16, slots: 12 },
-  { y: 1.64, slots: 12 },
-  { y: 2.10, slots: 12 }
+  { y: 1.62, slots: 12 },
+  { y: 2.07, slots: 12 },
+  { y: 2.52, slots: 12 }
 ];
 
 function ropeRadiusAt(worldY) {
@@ -1823,16 +1826,12 @@ function showNoteView(id) {
 
 function openNotePanel() {
   notePanel.classList.add('show');
-  el('npCount').textContent = notes.length
+  const noteCountText = notes.length
     ? '树上已经挂了 ' + notes.length + ' 条留言'
     : '树上还没有留言，来做第一个';
-  if (!role) {
-    showNoteView('npIdentity');
-  } else if (role === 'host') {
-    showNoteView('npHostMenu');
-  } else {
-    showComposeView();
-  }
+  const roleText = role ? ' · 当前身份：' + (role === 'host' ? '主人' : '游客') : '';
+  el('npCount').textContent = noteCountText + roleText;
+  showNoteView('npIdentity');
 }
 
 function showComposeView() {
@@ -1845,6 +1844,7 @@ function showComposeView() {
 }
 
 function openNoteReader(note) {
+  el('npReadName').textContent = note.name ? '署名：' + note.name : '匿名便签';
   el('npReadText').textContent = note.text;
   showNoteView('npRead');
   notePanel.classList.add('show');
@@ -1889,6 +1889,7 @@ el('npPassInput').addEventListener('keydown', (e) => {
 
 el('npHang').addEventListener('click', () => {
   const text = (el('npText').value || '').trim();
+  const name = (el('npName').value || '').trim();
   if (!text) {
     el('npTip').textContent = '先写点什么吧';
     return;
@@ -1898,7 +1899,13 @@ el('npHang').addEventListener('click', () => {
     el('npTip').textContent = '三条绳子都挂满了';
     return;
   }
-  notes.push({ text: text.slice(0, 60), row: slot.row, slot: slot.slot, ts: Date.now() });
+  notes.push({
+    text: text.slice(0, 60),
+    name: name.slice(0, 12),
+    row: slot.row,
+    slot: slot.slot,
+    ts: Date.now()
+  });
   saveNotes();
   rebuildNotes();
   el('npText').value = '';
@@ -2082,6 +2089,8 @@ animate();
 </script>
 </body>
 </html>
+
+
 
 
 
