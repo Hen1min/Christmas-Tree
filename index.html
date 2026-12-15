@@ -143,6 +143,93 @@
     font-size: 13.5px;
   }
   .np-hint { margin-top: 10px; font-size: 11.5px; color: rgba(190, 212, 240, .55); text-align: center; min-height: 16px; }
+  /* ---- 幸运转盘 ---- */
+  #wheelPanel, #newsPanel {
+    position: fixed; inset: 0; z-index: 40;
+    display: none; place-items: center;
+    background: rgba(6, 8, 14, .62);
+    backdrop-filter: blur(4px); -webkit-backdrop-filter: blur(4px);
+    padding: 20px;
+  }
+  #wheelPanel.show, #newsPanel.show { display: grid; }
+  .wh-card {
+    position: relative;
+    width: min(360px, 100%);
+    padding: 18px 18px 14px;
+    border-radius: 18px;
+    border: 1px solid rgba(255, 214, 168, .38);
+    background: rgba(16, 20, 32, .96);
+    color: #f2f6ff;
+    text-align: center;
+    box-shadow: 0 20px 60px rgba(0, 0, 0, .6);
+    font: 13px/1.7 "Segoe UI", "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
+  }
+  .wh-card h3 { margin: 4px 0 4px; font-size: 16px; letter-spacing: .08em; font-weight: 600; }
+  .wh-card p { margin: 0 0 10px; font-size: 12px; color: rgba(200, 220, 245, .66); }
+  .wh-close {
+    position: absolute; top: 8px; right: 10px;
+    width: 30px; height: 30px; padding: 0;
+    border-radius: 50%;
+    border: 1px solid rgba(255, 255, 255, .18);
+    background: rgba(255, 255, 255, .06);
+    color: #f2f6ff; font-size: 19px; line-height: 1;
+    cursor: pointer; display: grid; place-items: center;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .wh-close:hover { background: rgba(255, 255, 255, .14); }
+  .wh-stage {
+    position: relative;
+    width: min(78vw, 300px); aspect-ratio: 1 / 1;
+    margin: 8px auto 12px;
+  }
+  .wh-wheel {
+    position: absolute; inset: 0;
+    transform-origin: 50% 50%;
+    will-change: transform;
+  }
+  .wh-wheel canvas { display: block; width: 100%; height: 100%; }
+  .wh-pointer {
+    position: absolute; left: 50%; top: -3px;
+    transform: translateX(-50%);
+    width: 0; height: 0;
+    border-left: 10px solid transparent;
+    border-right: 10px solid transparent;
+    border-top: 19px solid #ffd27a;
+    z-index: 2;
+    filter: drop-shadow(0 2px 4px rgba(0, 0, 0, .5));
+  }
+  .wh-card .np-btn { width: 100%; }
+  .wh-tip {
+    margin: 6px 0 0 !important;
+    font-size: 11.5px !important;
+    color: rgba(255, 224, 180, .72) !important;
+    letter-spacing: .04em;
+  }
+  .wh-result {
+    min-height: 22px; margin: 8px 0 2px;
+    font-size: 14px; font-weight: 600; color: #ffe9a8;
+  }
+  #wheelBtn {
+    position: fixed; left: 18px; bottom: 4vh; z-index: 5;
+    height: 40px; padding: 0 15px;
+    display: none; align-items: center; gap: 6px;
+    border-radius: 20px;
+    border: 1px solid rgba(255, 214, 168, .5);
+    background: rgba(60, 30, 20, .78);
+    color: #ffe4c0;
+    font: 12.5px/1 "Segoe UI", "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
+    letter-spacing: .04em; cursor: pointer;
+    backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px);
+    box-shadow: 0 8px 22px rgba(0, 0, 0, .35);
+    -webkit-tap-highlight-color: transparent;
+  }
+  #wheelBtn.show { display: inline-flex; }
+  #wheelBtn:hover { border-color: rgba(255, 232, 196, .85); }
+  #newsPanel .np-card { text-align: left; }
+  .news-card h3 { margin: 0 0 8px; font-size: 15px; letter-spacing: .06em; }
+  .news-list { margin: 0 0 10px; padding-left: 18px; font-size: 12.5px; color: rgba(220, 232, 250, .86); }
+  .news-list li { margin: 4px 0; }
+  .news-card .np-btn { width: 100%; margin-top: 4px; }
   #room {
     position: fixed; inset: 0; width: 100vw; height: 100vh;
     z-index: 0; pointer-events: none;
@@ -219,6 +306,35 @@
 </div>
 <audio id="bgm" src="./audio/jingle-bells.mp3" loop preload="metadata"></audio>
 
+<div id="wheelPanel" role="dialog" aria-modal="true" aria-label="幸运转盘">
+  <div class="wh-card">
+    <button id="whClose" class="wh-close" type="button" aria-label="关闭转盘">×</button>
+    <h3>幸运转盘</h3>
+    <p id="whSub">一条留言，一次机会</p>
+    <div class="wh-stage">
+      <div class="wh-pointer"></div>
+      <div class="wh-wheel" id="whWheel"><canvas id="whCanvas"></canvas></div>
+    </div>
+    <button id="whSpin" class="np-btn primary" type="button">开始抽奖</button>
+    <div class="wh-result" id="whResult"></div>
+    <p class="wh-tip">可凭截图向我兑换奖品</p>
+  </div>
+</div>
+
+<div id="newsPanel" role="dialog" aria-modal="true" aria-label="重磅更新">
+  <div class="np-card news-card">
+    <h3>🎁 重磅更新：留言转盘上线</h3>
+    <p>挂一条留言，就能抽一次幸运转盘。奖品有：</p>
+    <ul class="news-list">
+      <li>两元 / 五毛 / 谢谢参与</li>
+      <li><b>语音条定制</b>、超稀有的 <b>一杯自选奶茶</b></li>
+    </ul>
+    <p>抽中请截图，凭截图向我兑换奖品。一条留言只能抽一次哦。</p>
+    <button id="newsOk" class="np-btn primary" type="button">知道啦</button>
+  </div>
+</div>
+
+<button id="wheelBtn" type="button">🎡 幸运转盘</button>
 <div id="fallback">当前浏览器无法启用 WebGL，请换用 Chrome / Edge / Safari 打开。</div>
 
 <script type="importmap">
@@ -1998,6 +2114,7 @@ noteBtn.addEventListener('click', (e) => {
 el('npGuest').addEventListener('click', () => {
   role = 'guest';
   notePanel.classList.remove('show');
+  showGuestNews();
 });
 
 el('npHost').addEventListener('click', () => {
@@ -2023,7 +2140,9 @@ el('npPassInput').addEventListener('keydown', (e) => {
   if (e.key === 'Enter') el('npPassOk').click();
 });
 
+let hanging = false;
 el('npHang').addEventListener('click', () => {
+  if (hanging) return;
   const text = (el('npText').value || '').trim();
   const name = (el('npName').value || '').trim();
   if (!text) {
@@ -2045,6 +2164,16 @@ el('npHang').addEventListener('click', () => {
   };
   el('npText').value = '';
   el('npName').value = '';
+  hanging = true;
+  el('npHang').disabled = true;
+
+  const finish = () => {
+    hanging = false;
+    el('npHang').disabled = false;
+    notePanel.classList.remove('show');
+    grantWheelChance(newNote.id);
+    openWheel(newNote.id);
+  };
 
   if (USE_REMOTE) {
     el('npTip').textContent = '正在挂…';
@@ -2054,21 +2183,23 @@ el('npHang').addEventListener('click', () => {
         saveNotes();
         rebuildNotes();
         el('npTip').textContent = '挂好啦，大家都看得到';
+        finish();
       })
       .catch((err) => {
         notes.push(newNote);
         saveNotes();
         rebuildNotes();
         el('npTip').textContent = '后端没连上（' + err.message + '），先存在本地了';
+        finish();
       });
   } else {
     notes.push(newNote);
     saveNotes();
     rebuildNotes();
     el('npTip').textContent = '挂好啦，拖一下树转转就能看到';
+    finish();
   }
 });
-
 el('npClose').addEventListener('click', () => notePanel.classList.remove('show'));
 el('npAll').addEventListener('click', openNoteList);
 el('npListClose').addEventListener('click', () => showComposeView());
@@ -2085,9 +2216,9 @@ el('npExport').addEventListener('click', () => {
     a.click();
     document.body.removeChild(a);
     setTimeout(() => URL.revokeObjectURL(url), 2000);
-    el('npHostTip').textContent = '已导出 ' + notes.length + ' 条，把文件提交到仓库根目录即可共享';
+    el('npTip').textContent = '已导出 ' + notes.length + ' 条，把文件提交到仓库根目录即可共享';
   } catch (err) {
-    el('npHostTip').textContent = '导出失败：' + err.message;
+    el('npTip').textContent = '导出失败：' + err.message;
   }
 });
 el('npReadClose').addEventListener('click', () => notePanel.classList.remove('show'));
@@ -2111,6 +2242,229 @@ function pickNote(clientX, clientY) {
   if (!node) return null;
   return notes[node.userData.noteIndex] || null;
 }
+/* ---------- 幸运转盘：一条留言一次机会，记录只放 localStorage ---------- */
+const WHEEL_KEY = 'xmas-wheel-v1';
+// 权重之和 100：两元 34%、五毛 25.5%、谢谢参与 23.8%、语音条定制 15%、奶茶 1.7%
+const WHEEL_PRIZES = [
+  { key: 'two', label: '两元', full: '两元', weight: 34, color: '#f6d06b', text: '#5a3510' },
+  { key: 'half', label: '五毛', full: '五毛', weight: 25.5, color: '#a8d8a0', text: '#1c3a20' },
+  { key: 'thanks', label: '谢谢参与', full: '谢谢参与', weight: 23.8, color: '#e9a7a7', text: '#4a1c1e' },
+  { key: 'voice', label: '语音条定制', full: '语音条定制', weight: 15, color: '#a9c4f0', text: '#1c2c52' },
+  { key: 'milk', label: '奶茶', full: '一杯自选奶茶', weight: 1.7, color: '#f7b3d2', text: '#4a1c34' }
+];
+
+function loadWheelState() {
+  try {
+    const raw = localStorage.getItem(WHEEL_KEY);
+    const obj = raw ? JSON.parse(raw) : {};
+    return obj && typeof obj === 'object' ? obj : {};
+  } catch (e) {
+    return {};
+  }
+}
+let wheelState = loadWheelState();
+
+function saveWheelState() {
+  try { localStorage.setItem(WHEEL_KEY, JSON.stringify(wheelState)); } catch (e) {}
+}
+
+function grantWheelChance(noteId) {
+  if (!noteId) return;
+  if (!wheelState[noteId]) {
+    wheelState[noteId] = { spun: false, prize: '', ts: Date.now() };
+    saveWheelState();
+  }
+  updateWheelBtn();
+}
+
+function updateWheelBtn() {
+  const btn = el('wheelBtn');
+  if (!btn) return;
+  const any = Object.keys(wheelState).some((id) => wheelState[id] && !wheelState[id].spun);
+  btn.classList.toggle('show', any);
+}
+
+const wheelPanel = el('wheelPanel');
+const newsPanel = el('newsPanel');
+const whWheel = el('whWheel');
+let currentWheelNoteId = null;
+let wheelSpinning = false;
+
+function drawWheel() {
+  const canvas = el('whCanvas');
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  const S = 600;
+  canvas.width = Math.round(S * dpr);
+  canvas.height = Math.round(S * dpr);
+  const ctx = canvas.getContext('2d');
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  const cx = S / 2;
+  const cy = S / 2;
+  const R = S * 0.455;
+  ctx.clearRect(0, 0, S, S);
+
+  // 外圈
+  ctx.beginPath();
+  ctx.arc(cx, cy, R + 14, 0, Math.PI * 2);
+  ctx.fillStyle = '#ffd98f';
+  ctx.fill();
+  ctx.beginPath();
+  ctx.arc(cx, cy, R + 8, 0, Math.PI * 2);
+  ctx.fillStyle = '#8a5a36';
+  ctx.fill();
+  // 外圈小灯
+  ctx.fillStyle = 'rgba(255, 255, 255, .85)';
+  for (let i = 0; i < 24; i++) {
+    const a = (i / 24) * Math.PI * 2;
+    ctx.beginPath();
+    ctx.arc(cx + Math.cos(a) * (R + 11), cy + Math.sin(a) * (R + 11), 2.6, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  const total = WHEEL_PRIZES.reduce((s, p) => s + p.weight, 0);
+  let start = -Math.PI / 2;
+  for (const p of WHEEL_PRIZES) {
+    const span = (p.weight / total) * Math.PI * 2;
+    ctx.beginPath();
+    ctx.moveTo(cx, cy);
+    ctx.arc(cx, cy, R, start, start + span);
+    ctx.closePath();
+    ctx.fillStyle = p.color;
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(255, 255, 255, .72)';
+    ctx.lineWidth = 2;
+    ctx.stroke();
+
+    const mid = start + span / 2;
+    const deg = (span * 180) / Math.PI;
+    ctx.save();
+    ctx.translate(cx + Math.cos(mid) * R * 0.62, cy + Math.sin(mid) * R * 0.62);
+    ctx.rotate(mid + ((mid > Math.PI / 2 && mid < Math.PI * 1.5) ? Math.PI : 0));
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    const small = deg < 20;
+    const fs = small ? 19 : (p.label.length <= 2 ? 34 : 26);
+    ctx.font = '700 ' + fs + 'px "PingFang SC", "Microsoft YaHei", sans-serif';
+    ctx.fillStyle = p.text;
+    ctx.fillText(p.label, 0, 0);
+    ctx.restore();
+    start += span;
+  }
+
+  // 中心圆
+  ctx.beginPath();
+  ctx.arc(cx, cy, R * 0.20, 0, Math.PI * 2);
+  ctx.fillStyle = '#fff4d8';
+  ctx.fill();
+  ctx.strokeStyle = '#c99a4e';
+  ctx.lineWidth = 5;
+  ctx.stroke();
+  ctx.fillStyle = '#a3592b';
+  ctx.font = '700 28px "PingFang SC", "Microsoft YaHei", sans-serif';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText('抽', cx, cy + 1);
+}
+
+function openWheel(noteId) {
+  if (!noteId) return;
+  if (!wheelState[noteId]) {
+    wheelState[noteId] = { spun: false, prize: '', ts: Date.now() };
+    saveWheelState();
+  }
+  currentWheelNoteId = noteId;
+  const st = wheelState[noteId];
+  el('whSub').textContent = st.spun ? '这条留言已经抽过啦' : '一条留言，一次机会';
+  el('whResult').textContent = st.spun ? ('你抽中了：' + (st.prize || '')) : '';
+  el('whSpin').disabled = !!st.spun;
+  el('whSpin').textContent = st.spun ? '已抽过' : '开始抽奖';
+  wheelPanel.classList.add('show');
+
+  // 每次打开把转盘归零
+  whWheel.style.transition = 'none';
+  whWheel.style.transform = 'rotate(0deg)';
+  void whWheel.offsetWidth;
+  drawWheel();
+}
+
+function pickWheelPrize() {
+  const total = WHEEL_PRIZES.reduce((s, p) => s + p.weight, 0);
+  let r = Math.random() * total;
+  for (const p of WHEEL_PRIZES) {
+    r -= p.weight;
+    if (r < 0) return p;
+  }
+  return WHEEL_PRIZES[WHEEL_PRIZES.length - 1];
+}
+
+el('whSpin').addEventListener('click', () => {
+  const noteId = currentWheelNoteId;
+  if (!noteId || wheelSpinning) return;
+  const st = wheelState[noteId];
+  if (!st || st.spun) return;
+
+  wheelSpinning = true;
+  el('whSpin').disabled = true;
+  el('whSpin').textContent = '转动中…';
+  el('whResult').textContent = '';
+
+  const prize = pickWheelPrize();
+  const total = WHEEL_PRIZES.reduce((s, p) => s + p.weight, 0);
+  let cum = 0;
+  for (const p of WHEEL_PRIZES) {
+    if (p === prize) break;
+    cum += p.weight;
+  }
+  const spanDeg = (prize.weight / total) * 360;
+  const cumDeg = (cum / total) * 360;
+  const jitter = (Math.random() - 0.5) * spanDeg * 0.7;
+  const base = (cumDeg + spanDeg / 2 + jitter) % 360;
+  const desired = (360 - base) % 360;
+  const finalRotation = 360 * 6 + desired;
+
+  // 先把结果写进本地（哪怕中途关掉面板，这条留言也已经算抽过）
+  st.spun = true;
+  st.prize = prize.full;
+  st.ts = Date.now();
+  saveWheelState();
+  updateWheelBtn();
+
+  whWheel.style.transition = 'none';
+  whWheel.style.transform = 'rotate(0deg)';
+  void whWheel.offsetWidth;
+  whWheel.style.transition = 'transform 4.2s cubic-bezier(.12, .78, .2, 1)';
+  whWheel.style.transform = 'rotate(' + finalRotation + 'deg)';
+
+  setTimeout(() => {
+    wheelSpinning = false;
+    if (currentWheelNoteId === noteId) {
+      el('whSpin').textContent = '已抽过';
+      el('whResult').textContent = '你抽中了：' + prize.full + '（请截图保存）';
+    }
+  }, 4300);
+});
+
+el('whClose').addEventListener('click', () => wheelPanel.classList.remove('show'));
+wheelPanel.addEventListener('pointerdown', (e) => {
+  if (e.target === wheelPanel) wheelPanel.classList.remove('show');
+});
+
+function showGuestNews() {
+  newsPanel.classList.add('show');
+}
+el('newsOk').addEventListener('click', () => newsPanel.classList.remove('show'));
+newsPanel.addEventListener('pointerdown', (e) => {
+  if (e.target === newsPanel) newsPanel.classList.remove('show');
+});
+
+el('wheelBtn').addEventListener('click', () => {
+  const ids = Object.keys(wheelState)
+    .filter((id) => wheelState[id] && !wheelState[id].spun)
+    .sort((a, b) => (wheelState[b].ts || 0) - (wheelState[a].ts || 0));
+  if (ids.length) openWheel(ids[0]);
+  else updateWheelBtn();
+});
+updateWheelBtn();
 /* ---------- 尺寸 ---------- */
 function resize() {
   const w = window.innerWidth;
@@ -2267,6 +2621,10 @@ animate();
 </script>
 </body>
 </html>
+
+
+
+
 
 
 
