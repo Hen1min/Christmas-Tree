@@ -27,7 +27,8 @@
   }
   #hint.hide { opacity: 0; }
   #fallback {
-    position: fixed; inset: 0; display: none; place-items: center;
+    position: fixed; inset: 0; z-index: 60; display: none; place-items: center;
+    background: rgba(3, 5, 10, .92);
     color: #cfe3ff; font: 14px/1.8 system-ui, sans-serif; text-align: center; padding: 24px;
   }
   #musicBtn {
@@ -337,12 +338,33 @@
 <button id="wheelBtn" type="button">🎡 幸运转盘</button>
 <div id="fallback">当前浏览器无法启用 WebGL，请换用 Chrome / Edge / Safari 打开。</div>
 
-<script type="importmap">
-{ "imports": { "three": "./vendor/three.module.js" } }
+<script nomodule>
+  var fb = document.getElementById('fallback');
+  fb.textContent = '当前浏览器版本太旧，无法加载页面脚本。请用最新版 Chrome / Edge / Safari 打开。';
+  fb.style.display = 'grid';
+</script>
+<script>
+  window.__treeBooted = false;
+  function __showBootFallback(msg) {
+    var fb = document.getElementById('fallback');
+    if (!fb || fb.style.display === 'grid') return;   // 已有更具体的错误时不覆盖
+    fb.textContent = msg;
+    fb.style.display = 'grid';
+  }
+  window.addEventListener('error', function () {
+    if (!window.__treeBooted) {
+      __showBootFallback('页面加载失败，可能是浏览器版本较旧或 WebGL 不可用。请用最新版 Chrome / Edge / Safari，或点右上角「···」选择「在浏览器打开」。');
+    }
+  }, true);
+  setTimeout(function () {
+    if (!window.__treeBooted) {
+      __showBootFallback('页面加载有点慢或失败了。如果一直黑屏，请用最新版 Chrome / Edge / Safari，或在微信里点右上角「···」→「在浏览器打开」。');
+    }
+  }, 12000);
 </script>
 
 <script type="module">
-import * as THREE from 'three';
+import * as THREE from './vendor/three.module.js';
 
 const el = (id) => document.getElementById(id);
 const canvas = el('stage');
@@ -2618,9 +2640,13 @@ function animate() {
 
 resize();
 animate();
+window.__treeBooted = true;
+var __fb = el('fallback');
+if (__fb) __fb.style.display = 'none';
 </script>
 </body>
 </html>
+
 
 
 
