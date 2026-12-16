@@ -2244,13 +2244,13 @@ function pickNote(clientX, clientY) {
 }
 /* ---------- 幸运转盘：一条留言一次机会，记录只放 localStorage ---------- */
 const WHEEL_KEY = 'xmas-wheel-v1';
-// 权重之和 100：两元 34%、五毛 25.5%、谢谢参与 23.8%、语音条定制 15%、奶茶 1.7%
+// 权重之和 100：两元 34%、五毛 30%、谢谢参与 30%、语音条定制 5%、奶茶 1%
 const WHEEL_PRIZES = [
   { key: 'two', label: '两元', full: '两元', weight: 34, color: '#f6d06b', text: '#5a3510' },
-  { key: 'half', label: '五毛', full: '五毛', weight: 25.5, color: '#a8d8a0', text: '#1c3a20' },
-  { key: 'thanks', label: '谢谢参与', full: '谢谢参与', weight: 23.8, color: '#e9a7a7', text: '#4a1c1e' },
-  { key: 'voice', label: '语音条定制', full: '语音条定制', weight: 15, color: '#a9c4f0', text: '#1c2c52' },
-  { key: 'milk', label: '奶茶', full: '一杯自选奶茶', weight: 1.7, color: '#f7b3d2', text: '#4a1c34' }
+  { key: 'half', label: '五毛', full: '五毛', weight: 30, color: '#a8d8a0', text: '#1c3a20' },
+  { key: 'thanks', label: '谢谢参与', full: '谢谢参与', weight: 30, color: '#e9a7a7', text: '#4a1c1e' },
+  { key: 'voice', label: '语音条定制', full: '语音条定制', weight: 5, color: '#a9c4f0', text: '#1c2c52' },
+  { key: 'milk', label: '奶茶', full: '一杯自选奶茶', weight: 1, color: '#f7b3d2', text: '#4a1c34' }
 ];
 
 function loadWheelState() {
@@ -2621,6 +2621,7 @@ animate();
 </script>
 </body>
 </html>
+
 
 
 
